@@ -1,7 +1,13 @@
 // Custom error handler middleware
 const errorHandler = (err, req, res, next) => {
-  // If response status not set, treat as server error
-  let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  // Status priority: err.statusCode (set by services) > res.statusCode (set by middleware
+  // via res.status() before throwing) > 500 when neither was set.
+  let statusCode;
+  if (err.statusCode && err.statusCode >= 400) {
+    statusCode = err.statusCode;
+  } else {
+    statusCode = res.statusCode !== 200 ? res.statusCode : 500;
+  }
 
   if (err.name === 'ValidationError' || err.name === 'CastError') {
     statusCode = 400;
@@ -17,7 +23,7 @@ const errorHandler = (err, req, res, next) => {
 };
 
 // Wrapper to catch async errors in route handlers
-export const handleAsyncErrors = (fn) => (req, res, next) => {
+export const handleAsyncErrors = fn => (req, res, next) => {
   Promise.resolve(fn(req, res, next)).catch(next);
 };
 
