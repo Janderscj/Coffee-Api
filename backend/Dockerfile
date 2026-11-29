@@ -4,13 +4,15 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-COPY package*.json ./
+COPY package.json ./
+COPY backend/package.json ./backend/
+COPY package-lock.json ./
 
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev --workspace=backend
 
-COPY --chown=node:node . .
+COPY backend/. ./backend/
 USER node
 
 EXPOSE 5000
 
-CMD ["npm", "start"]
+CMD ["npm", "start", "--workspace=backend"]
