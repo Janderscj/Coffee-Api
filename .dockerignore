@@ -1,9 +1,14 @@
-node_modules
+# Build context for BOTH images is the repo root, so this is the only .dockerignore Docker reads.
+# Use **/ so patterns match inside backend/ and frontend/ too. Keep secrets out of every image.
+**/node_modules
+**/.env*
 .git
 .gitignore
-Dockerfile*
+**/Dockerfile*
 docker-compose*
 .vscode
-coverage
-*.log
+**/coverage
+**/logs
+**/*.log
 README.md
+frontend/build

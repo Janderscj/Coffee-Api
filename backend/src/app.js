@@ -29,8 +29,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(
   morgan('combined', {
+    skip: req => req.url === '/health' || req.url === '/metrics',
     stream: {
-      skip: req => req.url === '/health' || req.url === '/metrics',
       write: message => logger.info(message.trim()),
     },
   })
