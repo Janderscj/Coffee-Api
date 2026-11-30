@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import prettierConfig from 'eslint-config-prettier';
 
 export default [
   js.configs.recommended,
@@ -24,17 +25,13 @@ export default [
     rules: {
       'no-console': 'off',
       'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
-      eqeqeq: ['error', 'always'],
-      semi: ['error', 'always'],
-      quotes: ['error', 'single', { avoidEscape: true }],
-      indent: ['error', 2],
-      'comma-dangle': ['error', 'always-multiline'],
-      'no-trailing-spaces': 'error',
-      'eol-last': ['error', 'always'],
-      'Unexpected token': 'warn'
+      'eqeqeq': ['error', 'always']
     },
   },
   {
     ignores: ['node_modules/**', 'dist/**', 'logs/**', 'drizzle/**', 'tests/**', 'coverage/**'],
+  },
+  {
+    ...prettierConfig,
   },
 ];

@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import MenuItem from '../models/menuItem.Model.js';
 import connectDB from '../config/db.js';

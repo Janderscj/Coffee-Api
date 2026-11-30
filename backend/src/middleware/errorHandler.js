@@ -1,5 +1,5 @@
 // Custom error handler middleware
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err, req, res, _next) => {
   // Status priority: err.statusCode (set by services) > res.statusCode (set by middleware
   // via res.status() before throwing) > 500 when neither was set.
   let statusCode;

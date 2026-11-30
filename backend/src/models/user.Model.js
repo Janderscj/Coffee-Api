@@ -1,4 +1,3 @@
-/* eslint-disable comma-dangle */
 import mongoose from 'mongoose';
 
 const userSchema = mongoose.Schema(

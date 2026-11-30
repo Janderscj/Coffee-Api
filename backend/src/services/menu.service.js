@@ -1,13 +1,7 @@
 import MenuItem from '../models/menuItem.Model.js';
 import mongoose from 'mongoose';
 import logger from '../config/logger.js';
-import {
-  cacheEnabled,
-  VERSION_KEY,
-  TTL_SECONDS,
-  bumpMenuCache,
-  withMenuCache,
-} from '../utils/menuCache.js';
+import { bumpMenuCache, withMenuCache } from '../utils/menuCache.js';
 
 const ALLOWED_FIELDS = ['name', 'description', 'price', 'category', 'isSpecial', 'available'];
 
@@ -21,7 +15,7 @@ export const getMenuItems = async () => {
 // Creates a new menu item with allowed fields. Requires name and price.
 export const createMenuItem = async body => {
   try {
-    if (!body.name || body.price == null) {
+    if (!body.name || body.price === null || body.price === undefined) {
       const error = new Error('Please add a name and price');
       error.statusCode = 400;
       throw error;

@@ -1,4 +1,3 @@
-/* eslint-disable comma-dangle */
 import winston from 'winston';
 
 const logger = winston.createLogger({

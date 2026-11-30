@@ -1,4 +1,3 @@
-/* eslint-disable comma-dangle */
 import mongoose from 'mongoose';
 
 const menuItemSchema = mongoose.Schema(

@@ -4,8 +4,6 @@ import logger from './config/logger.js';
 import helmet from 'helmet';
 import cors from 'cors';
 import { corsOptions } from './config/cors.js';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import morgan from 'morgan';
 import menuRoutes from './routes/menu.Routes.js';
 import userRoutes from './routes/user.Routes.js';
@@ -14,12 +12,11 @@ import connectDB from './config/db.js';
 import { apiLimiter, authLimiter } from './middleware/rateLimit.js';
 import { healthCheck } from './controllers/health.Controller.js';
 import { register, metricsMiddleware } from './utils/metrics.js';
+
 // Connect to database
 connectDB();
 
 // Initialize Express app
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet());
@@ -52,18 +49,7 @@ app.use(metricsMiddleware);
 app.use('/api/menu', apiLimiter, menuRoutes);
 app.use('/api/users', authLimiter, userRoutes);
 
-// Serve Frontend
-//if (process.env.NODE_ENV === 'production') {
-// app.use(express.static(path.join(__dirname, '../../frontend/build')));
-// app.get(/.*/, (req, res) => {
-//   res.sendFile(path.resolve(__dirname, '../../frontend/build/index.html'));
-// });
-//}
-// else {
-//app.get('*', (req, res) => {
-// res.status(404).send('Please set to production');
-// });
-//}
+// Error handling middleware
 app.use(errorHandler);
 
 export default app;
