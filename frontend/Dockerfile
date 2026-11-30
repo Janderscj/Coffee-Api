@@ -9,6 +9,6 @@ RUN cd frontend && npm run build && if [ -d dist ]; then mv dist /out; else mv b
 
 
 FROM nginx:1.27-alpine
-COPY frontend/nginx.conf /etc/nginx/nginx.conf.d/default.conf
+COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /out /usr/share/nginx/html
 EXPOSE 80
