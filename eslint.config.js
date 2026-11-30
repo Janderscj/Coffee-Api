@@ -29,7 +29,7 @@ export default [
     },
   },
   {
-    ignores: ['node_modules/**', 'dist/**', 'logs/**', 'drizzle/**', 'tests/**', 'coverage/**'],
+    ignores: ['node_modules/**', 'dist/**', 'logs/**', 'drizzle/**', 'tests/**', 'coverage/**', 'frontend/**'],
   },
   {
     ...prettierConfig,

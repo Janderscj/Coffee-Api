@@ -2,7 +2,6 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import authService from './authService.js';
 
 // Get user from local storage
-// eslint-disable-next-line no-undef
 const user = JSON.parse(localStorage.getItem('user'));
 
 const initialState = {

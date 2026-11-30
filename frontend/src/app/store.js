@@ -7,6 +7,5 @@ export const store = configureStore({
     auth: authReducer,
     menu: menuReducer,
   },
-  // eslint-disable-next-line no-undef
   devTools: window.__REDUX_DEVTOOLS_EXTENSION__ && window.__REDUX_DEVTOOLS_EXTENSION__(),
 });
