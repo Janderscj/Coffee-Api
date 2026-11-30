@@ -1,0 +1,8 @@
+# Tells Grafana to load dashboard JSON files from a folder at startup.
+apiVersion: 1
+providers:
+  - name: coffee-dashboards
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards
