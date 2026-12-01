@@ -1,3 +1,4 @@
+import logger from '../config/logger.js';
 // Custom error handler middleware
 const errorHandler = (err, req, res, _next) => {
   // Status priority: err.statusCode (set by services) > res.statusCode (set by middleware
@@ -13,11 +14,23 @@ const errorHandler = (err, req, res, _next) => {
     statusCode = 400;
   }
 
-  console.error(err);
+  // Log the error using the configured logger
+  logger.error(err.message, {
+    stack: err.stack,
+    statusCode,
+    method: req.method,
+    url: req.originalUrl,
+  });
+  let message;
+  if (statusCode >= 500 && process.env.NODE_ENV === 'production') {
+    message = 'Internal Server Error';
+  } else {
+    message = err.message;
+  }
 
   // Respond with status code, error message, and stack trace if not in production
   res.status(statusCode).json({
-    message: err.message,
+    message,
     stack: process.env.NODE_ENV === 'production' ? null : err.stack,
   });
 };
