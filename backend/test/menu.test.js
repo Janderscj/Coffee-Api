@@ -24,9 +24,10 @@ beforeEach(async () => {
   await MenuItem.deleteMany({});
 });
 
-test('GET /api/menu returns 200', async () => {
+test('GET /api/menu returns an empty list when there are no items', async () => {
   const res = await request(app).get('/api/menu');
   assert.equal(res.status, 200);
+  assert.deepEqual(res.body, []);
 });
 
 test('GET /api/menu returns an available item', async () => {
@@ -54,7 +55,7 @@ test('GET /api/menu hides unavailable items', async () => {
   assert.equal(res.body[0].name, 'Test Latte');
 });
 
-test('GET /api/menu/browse filters categories and hides unavailable items', async () => {
+test('GET /api/menu/browse returns only available items in the requested category', async () => {
   await MenuItem.create([
     { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
     { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: false },
@@ -67,7 +68,7 @@ test('GET /api/menu/browse filters categories and hides unavailable items', asyn
   assert.equal(res.body.hasMore, false);
 });
 
-test('GET /api/menu/browse respects limit', async () => {
+test('GET /api/menu/browse returns at most limit items and sets hasMore', async () => {
   await MenuItem.create([
     { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
     { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: true },
@@ -78,7 +79,7 @@ test('GET /api/menu/browse respects limit', async () => {
   assert.equal(res.body.items.length, 2);
   assert.equal(res.body.hasMore, true);
 });
-test('GET /api/menu/browse respects pagination', async () => {
+test('GET /api/menu/browse page 2 returns the remaining items', async () => {
   await MenuItem.create([
     { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
     { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: true },
@@ -89,7 +90,7 @@ test('GET /api/menu/browse respects pagination', async () => {
   assert.equal(res.body.items.length, 1);
   assert.equal(res.body.hasMore, false);
 });
-test('GET /api/menu/browse ignores q search', async () => {
+test('GET /api/menu/browse ignores the unsupported q parameter', async () => {
   await MenuItem.create([
     { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
     { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: true },
