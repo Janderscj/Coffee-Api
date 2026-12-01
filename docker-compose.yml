@@ -10,8 +10,10 @@ services:
       - .env
     environment:
       NODE_ENV: production
-      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/coffee?authSource=admin
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB:-coffee}?authSource=admin
       REDIS_URL: redis://redis:6379
+      # Benchmarks only: RATE_LIMIT_MAX=1000000 docker compose up -d coffee-api. Empty = code default.
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-}
     depends_on:
       mongo:
         condition: service_healthy
@@ -49,6 +51,8 @@ services:
 
   redis:
     image: redis:7
+    # Pure cache: no snapshots, no append-only file, so a restart starts empty.
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
     ports:
       - '127.0.0.1:6379:6379'
     healthcheck:
