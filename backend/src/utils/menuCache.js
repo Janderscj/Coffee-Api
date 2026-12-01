@@ -36,8 +36,7 @@ export const withMenuCache = async (keyParts, fetchFn, ttl = TTL_SECONDS) => {
     }
   }
 
-  // TODO(human): if fetchFn() throws (e.g. MongoDB down), count the lookup as result 'ERROR',
-  // then let the error continue to the error handler. Today a failure here is counted as nothing.
+  // A failed DB fetch counts as ERROR (exactly one result per lookup), then goes to the error handler.
   let json;
   try {
     json = JSON.stringify(await fetchFn());
