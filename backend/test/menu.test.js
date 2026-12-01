@@ -66,3 +66,36 @@ test('GET /api/menu/browse filters categories and hides unavailable items', asyn
   assert.equal(res.body.items[0].name, 'Test Latte');
   assert.equal(res.body.hasMore, false);
 });
+
+test('GET /api/menu/browse respects limit', async () => {
+  await MenuItem.create([
+    { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
+    { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: true },
+    { name: 'Test Hot Brew', price: 4, category: 'Hot', available: true },
+  ]);
+  const res = await request(app).get('/api/menu/browse?category=Hot&limit=2');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.items.length, 2);
+  assert.equal(res.body.hasMore, true);
+});
+test('GET /api/menu/browse respects pagination', async () => {
+  await MenuItem.create([
+    { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
+    { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: true },
+    { name: 'Test Hot Brew', price: 4, category: 'Hot', available: true },
+  ]);
+  const res = await request(app).get('/api/menu/browse?category=Hot&limit=2&page=2');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.items.length, 1);
+  assert.equal(res.body.hasMore, false);
+});
+test('GET /api/menu/browse ignores q search', async () => {
+  await MenuItem.create([
+    { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
+    { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: true },
+    { name: 'Test Hot Brew', price: 4, category: 'Hot', available: true },
+  ]);
+  const res = await request(app).get('/api/menu/browse?q=latte');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.items.length, 3);
+});
