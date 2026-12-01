@@ -16,7 +16,8 @@ export const bumpMenuCache = async () => {
   }
 };
 
-// Runs fetchFn on a miss. Always returns { json: <string>, cache: 'HIT' | 'MISS' | 'BYPASS' }.
+// Runs fetchFn on a miss. Returns { json: <string>, cache: 'HIT' | 'MISS' | 'BYPASS' }.
+// If fetchFn throws, the lookup is counted as 'ERROR' and the error is rethrown.
 export const withMenuCache = async (keyParts, fetchFn, ttl = TTL_SECONDS) => {
   let key = null;
 
@@ -35,7 +36,15 @@ export const withMenuCache = async (keyParts, fetchFn, ttl = TTL_SECONDS) => {
     }
   }
 
-  const json = JSON.stringify(await fetchFn());
+  // TODO(human): if fetchFn() throws (e.g. MongoDB down), count the lookup as result 'ERROR',
+  // then let the error continue to the error handler. Today a failure here is counted as nothing.
+  let json;
+  try {
+    json = JSON.stringify(await fetchFn());
+  } catch (err) {
+    cacheRequests.inc({ result: 'ERROR' });
+    throw err;
+  }
 
   if (key) {
     try {
