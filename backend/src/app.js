@@ -8,13 +8,9 @@ import morgan from 'morgan';
 import menuRoutes from './routes/menu.Routes.js';
 import userRoutes from './routes/user.Routes.js';
 import errorHandler from './middleware/errorHandler.js';
-import connectDB from './config/db.js';
 import { apiLimiter, authLimiter } from './middleware/rateLimit.js';
 import { healthCheck } from './controllers/health.Controller.js';
 import { register, metricsMiddleware } from './utils/metrics.js';
-
-// Connect to database
-connectDB();
 
 // Initialize Express app
 const app = express();
