@@ -53,3 +53,16 @@ test('GET /api/menu hides unavailable items', async () => {
   assert.equal(res.body.length, 1);
   assert.equal(res.body[0].name, 'Test Latte');
 });
+
+test('GET /api/menu/browse filters categories and hides unavailable items', async () => {
+  await MenuItem.create([
+    { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
+    { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: false },
+    { name: 'Test Cold Brew', price: 4, category: 'Iced', available: true },
+  ]);
+  const res = await request(app).get('/api/menu/browse?category=Hot');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.items.length, 1);
+  assert.equal(res.body.items[0].name, 'Test Latte');
+  assert.equal(res.body.hasMore, false);
+});
