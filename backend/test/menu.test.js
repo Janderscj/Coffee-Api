@@ -1,9 +1,11 @@
-import { test } from 'node:test';
+import { beforeEach, test } from 'node:test';
+import MenuItem from '../src/models/menuItem.Model.js';
 import assert from 'node:assert';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../src/app.js';
 
+// Confirm test database
 test.before(async () => {
   const uri = process.env.MONGO_URI;
   if (!uri.includes('test')) {
@@ -12,11 +14,42 @@ test.before(async () => {
   await mongoose.connect(uri);
 });
 
+// Disconnect after test
 test.after(async () => {
   await mongoose.disconnect();
+});
+
+// Clear db before each test
+beforeEach(async () => {
+  await MenuItem.deleteMany({});
 });
 
 test('GET /api/menu returns 200', async () => {
   const res = await request(app).get('/api/menu');
   assert.equal(res.status, 200);
+});
+
+test('GET /api/menu returns an available item', async () => {
+  await MenuItem.create({
+    name: 'Test Latte',
+    price: 4.5,
+    category: 'Hot',
+    available: true,
+  });
+
+  const res = await request(app).get('/api/menu');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.length, 1);
+  assert.equal(res.body[0].name, 'Test Latte');
+});
+
+test('GET /api/menu hides unavailable items', async () => {
+  await MenuItem.create([
+    { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
+    { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: false },
+  ]);
+  const res = await request(app).get('/api/menu');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.length, 1);
+  assert.equal(res.body[0].name, 'Test Latte');
 });
