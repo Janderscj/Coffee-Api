@@ -88,7 +88,9 @@
   border-radius: var(--radius);
   box-shadow: 0 4px 6px rgba(74, 55, 42, 0.1);
   position: relative;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
   border: 1px solid var(--line);
 }
 
