@@ -110,12 +110,10 @@ export const browseMenuItems = query => {
   const page = Math.max(parseInt(query.page) || 1, 1);
   const limit = Math.min(Math.max(parseInt(query.limit) || 20, 1), 50);
   const category = query.category || '';
-  const q = (query.q || '').trim().toLowerCase().slice(0, 50);
 
-  return withMenuCache(['browse', category, q, page, limit], async () => {
+  return withMenuCache(['browse', category, page, limit], async () => {
     const filter = { available: true };
     if (category) filter.category = category;
-    if (q) filter.$text = { $search: q };
 
     const items = await MenuItem.find(filter)
       .select('-__v -createdAt -updatedAt')
