@@ -1,9 +1,9 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
-import connectDB from '../config/db.js';
+import connectDB from '#config/db.js';
 import { faker } from '@faker-js/faker';
-import MenuItem from '../models/menuItem.model.js';
-import { CATEGORIES } from '../utils/categories.js';
+import MenuItem from '#models/menu-Item.model.js';
+import { CATEGORIES } from '#utils/categories.js';
 
 const TOTAL = 100_000;
 const BATCH = 5_000;

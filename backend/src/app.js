@@ -1,13 +1,13 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import logger from './config/logger.js';
+import logger from '#config/logger.js';
 import helmet from 'helmet';
 import cors from 'cors';
-import { corsOptions } from './config/cors.js';
+import { corsOptions } from '#config/cors.js';
 import morgan from 'morgan';
-import menuRoutes from './routes/menu.routes.js';
-import userRoutes from './routes/user.routes.js';
-import errorHandler from './middleware/error.handler.js';
+import menuRoutes from '#src/routes/menu.routes.tmp.js';
+import userRoutes from '#src/routes/user.routes.tmp.js';
+import errorHandler from '#middleware/error.handler.js';
 import { apiLimiter, authLimiter } from './middleware/rateLimit.js';
 import { healthCheck } from './controllers/health.controller.js';
 import { register, metricsMiddleware } from './utils/metrics.js';
