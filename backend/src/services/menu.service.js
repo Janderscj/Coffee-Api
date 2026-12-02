@@ -59,7 +59,7 @@ export const updateMenuItem = async (id, body) => {
     );
 
     const updatedItem = await MenuItem.findByIdAndUpdate(id, allowedData, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
 

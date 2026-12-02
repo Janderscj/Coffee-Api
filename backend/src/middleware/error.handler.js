@@ -14,13 +14,17 @@ const errorHandler = (err, req, res, _next) => {
     statusCode = 400;
   }
 
+  if (err.code === 11000) statusCode = 409;
+
   // Log the error using the configured logger
-  logger.error(err.message, {
-    stack: err.stack,
-    statusCode,
+  const level = statusCode >= 500 ? 'error' : 'warn';
+  logger.log(level, err.message, {
     method: req.method,
     url: req.originalUrl,
+    statusCode,
+    ...(statusCode >= 500 && { stack: err.stack }),
   });
+
   let message;
   if (statusCode >= 500 && process.env.NODE_ENV === 'production') {
     message = 'Internal Server Error';
