@@ -1,5 +1,5 @@
 import { verifyToken } from '../services/token.service.js';
-import User from '#models';
+import User from '#models/user.model.js';
 import logger from '../config/logger.js';
 
 const protect = async (req, res, next) => {
