@@ -45,7 +45,7 @@ describe('GET /api/menu', () => {
     assert.equal(res.body[0].name, 'Test Latte');
   });
 
-  test(' hides unavailable items', async () => {
+  test('hides unavailable items', async () => {
     await MenuItem.create([
       { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
       { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: false },
