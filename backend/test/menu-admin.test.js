@@ -57,3 +57,37 @@ describe('PUT /api/menu/:id as admin', () => {
     assert.equal(String(saved._id), String(item._id));
   });
 });
+
+describe('DELETE /api/menu/:id as admin', () => {
+  test('deletes the item', async () => {
+    const { token } = await createUserWithToken('admin');
+    const item = await MenuItem.create({ name: 'Test Latte', price: 4.5, category: 'Hot' });
+
+    const res = await request(app)
+      .delete(`/api/menu/${item._id}`)
+      .set('Authorization', `Bearer ${token}`);
+
+    assert.equal(res.status, 200);
+    assert.equal(await MenuItem.countDocuments(), 0);
+  });
+
+  test('returns 404 for an item that does not exist', async () => {
+    const { token } = await createUserWithToken('admin');
+
+    const res = await request(app)
+      .delete(`/api/menu/${new mongoose.Types.ObjectId()}`)
+      .set('Authorization', `Bearer ${token}`);
+
+    assert.equal(res.status, 404);
+  });
+
+  test('returns 404 for a malformed id', async () => {
+    const { token } = await createUserWithToken('admin');
+
+    const res = await request(app)
+      .delete('/api/menu/not-an-id')
+      .set('Authorization', `Bearer ${token}`);
+
+    assert.equal(res.status, 404);
+  });
+});
