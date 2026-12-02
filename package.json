@@ -13,7 +13,9 @@
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test": "npm test --workspace=backend",
+    "build": "npm run build --workspace=frontend"
   },
   "keywords": [],
   "author": "",
