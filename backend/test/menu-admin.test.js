@@ -1,28 +1,13 @@
-import { describe, test, before, after, beforeEach } from 'node:test';
 import MenuItem from '#models/menu-item.model.js';
 import { createUserWithToken } from '../testing/auth.js';
-import User from '#models/user.model.js';
+import { useTestDatabase } from '../testing/db.js';
+import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '#src/app.js';
 
-before(async () => {
-  const uri = process.env.MONGO_URI;
-  if (!uri.includes('test')) {
-    throw new Error('Database URI must include "test"');
-  }
-  await mongoose.connect(uri);
-});
-
-after(async () => {
-  await mongoose.disconnect();
-});
-
-beforeEach(async () => {
-  await MenuItem.deleteMany({});
-  await User.deleteMany({});
-});
+useTestDatabase();
 
 describe('PUT /api/menu/:id as admin', () => {
   test('updates an allowed field and leaves the others alone', async () => {

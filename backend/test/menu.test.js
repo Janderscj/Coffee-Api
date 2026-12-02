@@ -1,28 +1,11 @@
-import { describe, before, after, beforeEach, test } from 'node:test';
+import { useTestDatabase } from '../testing/db.js';
 import MenuItem from '#models/menu-item.model.js';
+import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../src/app.js';
 
-// Confirm test database
-before(async () => {
-  const uri = process.env.MONGO_URI;
-  if (!uri.includes('test')) {
-    throw new Error('Database URI must include "test"');
-  }
-  await mongoose.connect(uri);
-});
-
-// Disconnect after test
-after(async () => {
-  await mongoose.disconnect();
-});
-
-// Clear db before each test
-beforeEach(async () => {
-  await MenuItem.deleteMany({});
-});
+useTestDatabase();
 
 describe('GET /api/menu', () => {
   test('returns an empty list when there are no items', async () => {
