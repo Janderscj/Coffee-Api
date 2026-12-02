@@ -5,12 +5,12 @@ import helmet from 'helmet';
 import cors from 'cors';
 import { corsOptions } from '#config/cors.js';
 import morgan from 'morgan';
-import menuRoutes from '#src/routes/menu.routes.tmp.js';
-import userRoutes from '#src/routes/user.routes.tmp.js';
+import menuRoutes from '#routes/menu.routes.js';
+import userRoutes from '#routes/user.routes.js';
 import errorHandler from '#middleware/error.handler.js';
 import { apiLimiter, authLimiter } from './middleware/rateLimit.js';
-import { healthCheck } from './controllers/health.controller.js';
-import { register, metricsMiddleware } from './utils/metrics.js';
+import { healthCheck } from '#controllers/health.controller.js';
+import { register, metricsMiddleware } from '#utils/metrics.js';
 
 // Initialize Express app
 const app = express();

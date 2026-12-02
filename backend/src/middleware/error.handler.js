@@ -1,4 +1,4 @@
-import logger from '../config/logger.js';
+import logger from '#config/logger.js';
 // Custom error handler middleware
 const errorHandler = (err, req, res, _next) => {
   // Status priority: err.statusCode (set by services) > res.statusCode (set by middleware

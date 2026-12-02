@@ -6,8 +6,8 @@ import {
   updateMenuItemController,
   deleteMenuItemController,
   browseMenuItemsController,
-} from '#src/controllers/menu.controller.tmp.js';
-import { protect, authorize } from '../middleware/auth.middleware.js';
+} from '#controllers/menu.controller.js';
+import { protect, authorize } from '#middleware/auth.middleware.js';
 
 const router = express.Router();
 

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import redis from '../config/redis.js';
+import redis from '#config/redis.js';
 
 // Rejects if the promise takes longer than `ms`, so a hung dependency can't hang the health check
 const withTimeout = async (promise, ms) => {

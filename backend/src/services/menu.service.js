@@ -1,7 +1,7 @@
-import MenuItem from '../models/menu-Item.model.js';
+import MenuItem from '#models/menu-Item.model.js';
 import mongoose from 'mongoose';
-import logger from '../config/logger.js';
-import { bumpMenuCache, withMenuCache } from '../utils/menuCache.js';
+import logger from '#config/logger.js';
+import { bumpMenuCache, withMenuCache } from '#utils/menuCache.js';
 
 const ALLOWED_FIELDS = ['name', 'description', 'price', 'category', 'isSpecial', 'available'];
 

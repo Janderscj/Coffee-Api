@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import logger from '../config/logger.js';
+import logger from '#config/logger.js';
 
 // Hashes a password using bcrypt with 10 salt rounds. Returns the hashed password.
 export const hashPassword = async password => {

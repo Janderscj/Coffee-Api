@@ -1,4 +1,4 @@
-import redis from '../config/redis.js';
+import redis from '#config/redis.js';
 import { cacheRequests } from './metrics.js';
 
 export const VERSION_KEY = 'menu:version';
