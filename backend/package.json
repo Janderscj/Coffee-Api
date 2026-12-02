@@ -18,7 +18,7 @@
     "start": "node ./src/index.js",
     "server": "node --watch ./src/index.js",
     "seed": "node ./src/scripts/seedDatabase.js",
-    "test": "node --test --test-force-exit --import ./setup-test-config.js",
+    "test": "node --test --test-force-exit --test-concurrency=1 --import ./setup-test-config.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write . --ignore-path .prettierignore",
