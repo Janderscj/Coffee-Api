@@ -1,5 +1,5 @@
 import { describe, test, before, after, afterEach, beforeEach } from 'node:test';
-import MenuItem from '#models/menu-Item.model.js';
+import MenuItem from '#models/menu-item.model.js';
 import User from '#models/user.model.js';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';

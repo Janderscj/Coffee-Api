@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-import MenuItem from '../models/menu-Item.model.js';
+import MenuItem from '../models/menu-item.model.js';
 import connectDB from '../config/db.js';
 
 dotenv.config();

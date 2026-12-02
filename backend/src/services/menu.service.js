@@ -1,4 +1,4 @@
-import MenuItem from '#models/menu-Item.model.js';
+import MenuItem from '#models/menu-item.model.js';
 import mongoose from 'mongoose';
 import { bumpMenuCache, withMenuCache } from '#utils/menuCache.js';
 
