@@ -27,7 +27,6 @@ export const createMenuItem = async body => {
 
     const menuItem = await MenuItem.create(allowedData);
     await bumpMenuCache();
-    logger.info(`Menu item created: "${menuItem.name}"`);
     return menuItem;
   } catch (e) {
     logger.error(`Failed to create menu item: ${e.message}`);
@@ -71,7 +70,6 @@ export const updateMenuItem = async (id, body) => {
     }
 
     await bumpMenuCache();
-    logger.info(`Menu item updated: "${updatedItem.name}"`);
     return updatedItem;
   } catch (e) {
     logger.error(`Failed to update menu item: ${e.message}`);
@@ -97,7 +95,6 @@ export const deleteMenuItem = async id => {
 
     await MenuItem.findByIdAndDelete(id);
     await bumpMenuCache();
-    logger.info(`Deleted Menu Item: "${menuItem.name}"`);
     return menuItem;
   } catch (e) {
     logger.error(`Failed to delete menu item: ${e.message}`);
