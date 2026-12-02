@@ -25,11 +25,14 @@ const errorHandler = (err, req, res, _next) => {
     ...(statusCode >= 500 && { stack: err.stack }),
   });
 
-  let message;
+  let message = err.message;
+  if (err.code === 11000) {
+    message = 'A record with that value already exists';
+  } else if (err.name === 'CastError') {
+    message = 'Invalid value';
+  }
   if (statusCode >= 500 && process.env.NODE_ENV === 'production') {
     message = 'Internal Server Error';
-  } else {
-    message = err.message;
   }
 
   // Respond with status code, error message, and stack trace if not in production

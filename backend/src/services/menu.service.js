@@ -1,6 +1,5 @@
 import MenuItem from '#models/menu-Item.model.js';
 import mongoose from 'mongoose';
-import logger from '#config/logger.js';
 import { bumpMenuCache, withMenuCache } from '#utils/menuCache.js';
 
 const ALLOWED_FIELDS = ['name', 'description', 'price', 'category', 'isSpecial', 'available'];
@@ -14,92 +13,71 @@ export const getMenuItems = async () => {
 
 // Creates a new menu item with allowed fields. Requires name and price.
 export const createMenuItem = async body => {
-  try {
-    if (!body.name || body.price === null || body.price === undefined) {
-      const error = new Error('Please add a name and price');
-      error.statusCode = 400;
-      throw error;
-    }
-
-    const allowedData = Object.fromEntries(
-      Object.entries(body).filter(([key]) => ALLOWED_FIELDS.includes(key))
-    );
-
-    const menuItem = await MenuItem.create(allowedData);
-    await bumpMenuCache();
-    return menuItem;
-  } catch (e) {
-    logger.error(`Failed to create menu item: ${e.message}`);
-    throw e;
+  if (!body.name || body.price === null || body.price === undefined) {
+    const error = new Error('Please add a name and price');
+    error.statusCode = 400;
+    throw error;
   }
+
+  const allowedData = Object.fromEntries(
+    Object.entries(body).filter(([key]) => ALLOWED_FIELDS.includes(key))
+  );
+
+  const menuItem = await MenuItem.create(allowedData);
+  await bumpMenuCache();
+  return menuItem;
 };
 
 // Retrieves all menu items including unavailable ones
 export const getAllMenuItems = async () => {
-  try {
-    const menuItems = await MenuItem.find();
-    return menuItems;
-  } catch (e) {
-    logger.error(`Failed to get all menu items: ${e.message}`);
-    throw e;
-  }
+  const menuItems = await MenuItem.find();
+  return menuItems;
 };
 
 // Updates a menu item by ID with allowed fields
 export const updateMenuItem = async (id, body) => {
-  try {
-    if (!mongoose.isValidObjectId(id)) {
-      const error = new Error('Menu item not found');
-      error.statusCode = 404;
-      throw error;
-    }
-
-    const allowedData = Object.fromEntries(
-      Object.entries(body).filter(([key]) => ALLOWED_FIELDS.includes(key))
-    );
-
-    const updatedItem = await MenuItem.findByIdAndUpdate(id, allowedData, {
-      returnDocument: 'after',
-      runValidators: true,
-    });
-
-    if (!updatedItem) {
-      const error = new Error('Menu item not found');
-      error.statusCode = 404;
-      throw error;
-    }
-
-    await bumpMenuCache();
-    return updatedItem;
-  } catch (e) {
-    logger.error(`Failed to update menu item: ${e.message}`);
-    throw e;
+  if (!mongoose.isValidObjectId(id)) {
+    const error = new Error('Menu item not found');
+    error.statusCode = 404;
+    throw error;
   }
+
+  const allowedData = Object.fromEntries(
+    Object.entries(body).filter(([key]) => ALLOWED_FIELDS.includes(key))
+  );
+
+  const updatedItem = await MenuItem.findByIdAndUpdate(id, allowedData, {
+    returnDocument: 'after',
+    runValidators: true,
+  });
+
+  if (!updatedItem) {
+    const error = new Error('Menu item not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  await bumpMenuCache();
+  return updatedItem;
 };
 
 // Deletes a menu item by ID
 export const deleteMenuItem = async id => {
-  try {
-    if (!mongoose.isValidObjectId(id)) {
-      const error = new Error('Menu item not found');
-      error.statusCode = 404;
-      throw error;
-    }
-
-    const menuItem = await MenuItem.findById(id);
-    if (!menuItem) {
-      const error = new Error('Menu item not found');
-      error.statusCode = 404;
-      throw error;
-    }
-
-    await MenuItem.findByIdAndDelete(id);
-    await bumpMenuCache();
-    return menuItem;
-  } catch (e) {
-    logger.error(`Failed to delete menu item: ${e.message}`);
-    throw e;
+  if (!mongoose.isValidObjectId(id)) {
+    const error = new Error('Menu item not found');
+    error.statusCode = 404;
+    throw error;
   }
+
+  const menuItem = await MenuItem.findByIdAndDelete(id);
+  if (!menuItem) {
+    const error = new Error('Menu item not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  await bumpMenuCache();
+  return menuItem;
 };
 
 // Browse menu items with filtering and pagination
