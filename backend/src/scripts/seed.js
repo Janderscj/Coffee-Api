@@ -2,7 +2,7 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import connectDB from '../config/db.js';
 import { faker } from '@faker-js/faker';
-import MenuItem from '../models/menuItem.Model.js';
+import MenuItem from '../models/menuItem.model.js';
 import { CATEGORIES } from '../utils/categories.js';
 
 const TOTAL = 100_000;

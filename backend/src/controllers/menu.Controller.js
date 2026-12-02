@@ -1,4 +1,4 @@
-import { handleAsyncErrors } from '../middleware/errorHandler.js';
+import { handleAsyncErrors } from '../middleware/error.handler.js';
 import logger from '../config/logger.js';
 import {
   createMenuItem,

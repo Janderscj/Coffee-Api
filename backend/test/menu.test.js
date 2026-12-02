@@ -1,6 +1,6 @@
 import { describe, before, after, beforeEach, test } from 'node:test';
-import MenuItem from '../src/models/menuItem.Model.js';
-import assert from 'node:assert';
+import MenuItem from '../src/models/menu-Item.model.js';
+import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../src/app.js';
@@ -24,39 +24,41 @@ beforeEach(async () => {
   await MenuItem.deleteMany({});
 });
 
-test('GET /api/menu returns an empty list when there are no items', async () => {
-  const res = await request(app).get('/api/menu');
-  assert.equal(res.status, 200);
-  assert.deepEqual(res.body, []);
-});
-
-test('GET /api/menu returns an available item', async () => {
-  await MenuItem.create({
-    name: 'Test Latte',
-    price: 4.5,
-    category: 'Hot',
-    available: true,
+describe('GET /api/menu', () => {
+  test('returns an empty list when there are no items', async () => {
+    const res = await request(app).get('/api/menu');
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, []);
   });
 
-  const res = await request(app).get('/api/menu');
-  assert.equal(res.status, 200);
-  assert.equal(res.body.length, 1);
-  assert.equal(res.body[0].name, 'Test Latte');
-});
+  test('returns an available item', async () => {
+    await MenuItem.create({
+      name: 'Test Latte',
+      price: 4.5,
+      category: 'Hot',
+      available: true,
+    });
 
-test('GET /api/menu hides unavailable items', async () => {
-  await MenuItem.create([
-    { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
-    { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: false },
-  ]);
-  const res = await request(app).get('/api/menu');
-  assert.equal(res.status, 200);
-  assert.equal(res.body.length, 1);
-  assert.equal(res.body[0].name, 'Test Latte');
+    const res = await request(app).get('/api/menu');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 1);
+    assert.equal(res.body[0].name, 'Test Latte');
+  });
+
+  test(' hides unavailable items', async () => {
+    await MenuItem.create([
+      { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
+      { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: false },
+    ]);
+    const res = await request(app).get('/api/menu');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 1);
+    assert.equal(res.body[0].name, 'Test Latte');
+  });
 });
 
 describe('GET /api/menu/browse', () => {
-  test('Returns only available items in the requested category', async () => {
+  test('returns only available items in the requested category', async () => {
     await MenuItem.create([
       { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
       { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: false },
@@ -69,7 +71,7 @@ describe('GET /api/menu/browse', () => {
     assert.equal(res.body.hasMore, false);
   });
 
-  test('Returns at most limit items and sets hasMore', async () => {
+  test('returns at most limit items and sets hasMore', async () => {
     await MenuItem.create([
       { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
       { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: true },
@@ -80,10 +82,10 @@ describe('GET /api/menu/browse', () => {
     assert.equal(res.body.items.length, 2);
     assert.equal(res.body.hasMore, true);
   });
-  test('Page 2 returns the remaining items', async () => {
+  test('page 2 returns the remaining items', async () => {
     await MenuItem.create([
       { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
-      { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: true },
+      { name: 'Test Mocha', price: 5, category: 'Hot', available: true },
       { name: 'Test Hot Brew', price: 4, category: 'Hot', available: true },
     ]);
     const res = await request(app).get('/api/menu/browse?category=Hot&limit=2&page=2');
@@ -91,10 +93,10 @@ describe('GET /api/menu/browse', () => {
     assert.equal(res.body.items.length, 1);
     assert.equal(res.body.hasMore, false);
   });
-  test('Ignores the unsupported q parameter', async () => {
+  test('ignores the unsupported q parameter', async () => {
     await MenuItem.create([
       { name: 'Test Latte', price: 4.5, category: 'Hot', available: true },
-      { name: 'Sold Out Mocha', price: 5, category: 'Hot', available: true },
+      { name: 'Test Mocha', price: 5, category: 'Hot', available: true },
       { name: 'Test Hot Brew', price: 4, category: 'Hot', available: true },
     ]);
     const res = await request(app).get('/api/menu/browse?q=latte');

@@ -3,8 +3,8 @@ import {
   registerUserController,
   loginUserController,
   getMeController,
-} from '../controllers/user.Controller.js';
-import { protect } from '../middleware/authMiddleware.js';
+} from '../controllers/user.controller.js';
+import { protect } from '../middleware/auth.middleware.js';
 
 const router = express.Router();
 

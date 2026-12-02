@@ -1,6 +1,6 @@
 import { signToken } from './token.service.js';
 import { comparePassword, hashPassword } from './auth.service.js';
-import User from '../models/user.Model.js';
+import User from '../models/user.model.js';
 import logger from '../config/logger.js';
 
 // Authenticates a user by email and password. Returns user data with JWT token.

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 
+// User model schema
 const userSchema = mongoose.Schema(
   {
     name: {

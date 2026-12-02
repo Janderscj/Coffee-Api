@@ -1,5 +1,5 @@
 import { authenticateUser, registerUser, getUserById } from '../services/user.service.js';
-import { handleAsyncErrors } from '../middleware/errorHandler.js';
+import { handleAsyncErrors } from '../middleware/error.handler.js';
 
 // @desc    Register a new user
 // @route   POST /api/users
