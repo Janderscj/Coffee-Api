@@ -70,10 +70,12 @@ jobs:
           CI: true
 
   docker:
-    name: Build Docker images
+    name: Build, scan, smoke test
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: ci
 
     steps:
       - name: Check out code
@@ -123,3 +125,42 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
           format: table
+      - name: Create throwaway .env for CI
+        run: |
+          {
+            echo "PORT=5000"
+            echo "MONGO_ROOT_USERNAME=ci"
+            echo "MONGO_ROOT_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "GRAFANA_ADMIN_PASSWORD=unused"
+            } > .env
+
+      - name: Start the stack with the scanned images
+        run: |
+          docker tag coffee-api:ci ci-coffee-api
+          docker tag coffee-frontend:ci ci-frontend
+          docker compose up -d --no-build --wait --wait-timeout 120 coffee-api frontend
+
+      - name: Smoke test
+        run: |
+          echo "--- GET /health (API directly)"
+          curl -fsS http://localhost:5000/health | tee health.json
+          echo
+          jq -e '.status == "ok"' health.json
+
+          echo "--- GET /api/menu (through nginx)"
+          curl -fsS -D headers.txt -o menu.json http://localhost:8080/api/menu
+          cat headers.txt
+          grep -i '^content-type: application/json' headers.txt
+          jq -e 'type == "array"' menu.json
+
+      - name: Show container logs on failure
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color
+
+      - name: Stop the stack
+        if: always()
+        run: |
+          docker compose down -v
