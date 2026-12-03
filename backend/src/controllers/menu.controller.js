@@ -1,5 +1,5 @@
-import { handleAsyncErrors } from '../middleware/errorHandler.js';
-import logger from '../config/logger.js';
+import { handleAsyncErrors } from '#middleware/error.handler.js';
+import logger from '#config/logger.js';
 import {
   createMenuItem,
   browseMenuItems,
@@ -7,7 +7,7 @@ import {
   getAllMenuItems,
   getMenuItems,
   updateMenuItem,
-} from '../services/menu.service.js';
+} from '#services/menu.service.js';
 
 // @desc Get available menu items
 // @route GET /api/menu

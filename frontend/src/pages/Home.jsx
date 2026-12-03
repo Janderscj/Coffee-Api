@@ -18,7 +18,8 @@ function Home() {
 
   const specials = items.filter(item => item.isSpecial);
   const hotDrinks = items.filter(item => item.category === 'Hot');
-  const pastries = items.filter(item => item.category === 'Pastry');
+
+  if (isLoading) return <p>Loading...</p>;
 
   return (
     <div className="home">
@@ -48,9 +49,7 @@ function Home() {
                   <div className="featured-badge">Special</div>
                   <h3>{item.name}</h3>
                   <p>{item.description}</p>
-                  <span className="featured-price">
-                    ${Number(item.price).toFixed(2)}
-                  </span>
+                  <span className="featured-price">${Number(item.price).toFixed(2)}</span>
                 </div>
               ))}
             </div>

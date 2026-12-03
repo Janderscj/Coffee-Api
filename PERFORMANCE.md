@@ -51,7 +51,7 @@ Equality-filtered fields come first (`available`, `category`), then the sort fie
 
 **3. Redis cache-aside with a version key**
 
-- Keys look like `menu:v<N>:browse:<category>:<q>:<page>:<limit>`.
+- Keys look like `menu:v<N>:browse:<category>:<page>:<limit>`. (A `q` search segment existed until 2026-11-30; it was removed because it used `$text` without a text index and returned 500. The benchmarks never sent `q`.)
 - Any admin create, update, or delete runs `INCR menu:version`, which makes every older key unreachable at once. Entries also expire on their own after 60 seconds, which bounds staleness if an invalidation is ever missed.
 - Every Redis call is wrapped in try/catch, so if Redis is down or `CACHE_ENABLED=false`, the endpoint falls back to MongoDB and returns `X-Cache: BYPASS`.
 - Hits return the stored JSON string without parsing it again. The `X-Cache` header (`HIT` / `MISS` / `BYPASS`) makes behavior visible.

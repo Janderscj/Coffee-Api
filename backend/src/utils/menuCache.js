@@ -1,4 +1,4 @@
-import redis from '../config/redis.js';
+import redis from '#config/redis.js';
 import { cacheRequests } from './metrics.js';
 
 export const VERSION_KEY = 'menu:version';
@@ -16,7 +16,8 @@ export const bumpMenuCache = async () => {
   }
 };
 
-// Runs fetchFn on a miss. Always returns { json: <string>, cache: 'HIT' | 'MISS' | 'BYPASS' }.
+// Runs fetchFn on a miss. Returns { json: <string>, cache: 'HIT' | 'MISS' | 'BYPASS' }.
+// If fetchFn throws, the lookup is counted as 'ERROR' and the error is rethrown.
 export const withMenuCache = async (keyParts, fetchFn, ttl = TTL_SECONDS) => {
   let key = null;
 
@@ -35,7 +36,14 @@ export const withMenuCache = async (keyParts, fetchFn, ttl = TTL_SECONDS) => {
     }
   }
 
-  const json = JSON.stringify(await fetchFn());
+  // A failed DB fetch counts as ERROR (exactly one result per lookup), then goes to the error handler.
+  let json;
+  try {
+    json = JSON.stringify(await fetchFn());
+  } catch (err) {
+    cacheRequests.inc({ result: 'ERROR' });
+    throw err;
+  }
 
   if (key) {
     try {

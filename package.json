@@ -1,5 +1,6 @@
 {
   "name": "coffee-api",
+  "type": "module",
   "version": "1.0.0",
   "description": "",
   "workspaces": [
@@ -10,8 +11,11 @@
     "server": "npm run server --prefix backend",
     "client": "npm start --prefix frontend",
     "dev": "concurrently \"npm run server\" \"npm run client\"",
-    "lint": "npm run lint --workspaces",
-    "format": "npm run format --workspaces"
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm test --workspace=backend",
+    "build": "npm run build --workspace=frontend"
   },
   "keywords": [],
   "author": "",

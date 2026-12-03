@@ -1,6 +1,6 @@
-import { verifyToken } from '../services/token.service.js';
-import User from '../models/user.Model.js';
-import logger from '../config/logger.js';
+import { verifyToken } from '#services/token.service.js';
+import User from '#models/user.model.js';
+import logger from '#config/logger.js';
 
 const protect = async (req, res, next) => {
   const header = req.headers.authorization;

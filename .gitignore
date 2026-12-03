@@ -1,8 +1,9 @@
 node_modules/
 .env*
 logs/
-.log*
+*.log
 dist
 drizzle
 coverage
 notes**
+CLAUDE.md

@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import logger from '../config/logger.js';
+import logger from '#config/logger.js';
 
 if (!process.env.JWT_SECRET) {
   logger.error('JWT_SECRET is missing from environment variables');

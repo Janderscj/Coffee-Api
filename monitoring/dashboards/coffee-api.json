@@ -24,7 +24,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "fg5bh3u6x8q9sb"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -106,7 +106,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "fg5bh3u6x8q9sb"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (route) (rate(http_request_duration_seconds_count[1m]))",
@@ -123,7 +123,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "fg5bh3u6x8q9sb"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -229,7 +229,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "fg5bh3u6x8q9sb"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "exemplar": false,
@@ -247,7 +247,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "fg5bh3u6x8q9sb"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -339,7 +339,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "fg5bh3u6x8q9sb"
+        "uid": "prometheus"
       },
       "description": "(p50 and p99)",
       "fieldConfig": {
@@ -431,7 +431,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "fg5bh3u6x8q9sb"
+            "uid": "prometheus"
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))",
@@ -448,7 +448,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "fg5bh3u6x8q9sb"
+        "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
