@@ -103,3 +103,21 @@ jobs:
           tags: coffee-frontend:ci
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Scan API image with trivy
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: coffee-api:ci
+          version: v0.69.3
+          severity: HIGH,CRITICAL
+          exit-code: '0'
+          format: table
+
+      - name: Scan frontend image with Trivy
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: coffee-frontend:ci
+          version: v0.69.3
+          severity: HIGH,CRITICAL
+          exit-code: '0'
+          format: table
