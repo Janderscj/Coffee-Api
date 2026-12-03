@@ -197,6 +197,18 @@ jobs:
           file: ./backend/Dockerfile
           push: true
           tags: |
+            ghcr.io/janderscj/coffee-api:${{ github.sha }}
+            ghcr.io/janderscj/coffee-api:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=api
+
+      - name: Push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./frontend/Dockerfile
+          push: true
+          tags: |
             ghcr.io/janderscj/coffee-frontend:${{ github.sha }}
             ghcr.io/janderscj/coffee-frontend:latest
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
