@@ -110,7 +110,8 @@ jobs:
           image-ref: coffee-api:ci
           version: v0.69.3
           severity: HIGH,CRITICAL
-          exit-code: '0'
+          ignore-unfixed: true
+          exit-code: '1'
           format: table
 
       - name: Scan frontend image with Trivy
@@ -119,5 +120,6 @@ jobs:
           image-ref: coffee-frontend:ci
           version: v0.69.3
           severity: HIGH,CRITICAL
-          exit-code: '0'
+          ignore-unfixed: true
+          exit-code: '1'
           format: table
