@@ -8,7 +8,8 @@ COPY frontend/. ./frontend/
 RUN cd frontend && npm run build && if [ -d dist ]; then mv dist /out; else mv build /out; fi
 
 
-FROM nginx:1.27-alpine
+FROM nginx:1.30-alpine
+RUN apk upgrade --no-cache
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /out /usr/share/nginx/html
 EXPOSE 80
