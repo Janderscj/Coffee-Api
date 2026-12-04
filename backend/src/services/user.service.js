@@ -78,3 +78,39 @@ export const getUserById = async id => {
   logger.info(`Retrieved user: ${user._id}`);
   return user;
 };
+
+// Creates an admin, or promotes an existing user to admin. Never changes an existing password.
+export const createOrPromoteAdmin = async ({ name, email, password }) => {
+  if (!email) {
+    const error = new Error('Email is required');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const existingUser = await User.findOne({ email });
+  if (existingUser) {
+    if (existingUser.role === 'admin') {
+      return { email, result: 'unchanged' };
+    }
+    existingUser.role = 'admin';
+    await existingUser.save();
+    logger.info(`User ${existingUser._id} promoted to admin`);
+    return { email, result: 'promoted' };
+  }
+
+  if (!name || !password) {
+    const error = new Error('Name and password are required to create a new admin');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (password.length < 12) {
+    const error = new Error('Password must be at least 12 characters');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const hashedPassword = await hashPassword(password);
+  const admin = await User.create({ name, email, password: hashedPassword, role: 'admin' });
+  logger.info(`Admin ${admin._id} created`);
+  return { email, result: 'created' };
+};

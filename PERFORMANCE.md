@@ -1,41 +1,39 @@
 # Performance Results
 
-Last updated: 2026-11-22
+Last updated: 2026-12-03
 
-This document records how the public menu endpoint was optimized with a compound index, a smaller response payload, and a Redis cache, and what each change measurably did. Every number below comes from raw autocannon or `bench.js` output. The tables report the **median of 3 runs** unless a row says otherwise.
+This document records how the public menu endpoint was optimized with a compound index, a smaller response payload, and a Redis cache, and what each change measurably did. Every number below comes from raw `bench.js`, autocannon, `mongosh`, or `/metrics` output. Tables report the **median of 3 runs** unless a row says otherwise.
+
+The main results are from 2026-12-03, with the API in **production mode** in Docker, the way it ships. Earlier runs from 2026-11-22 (development mode, older code, and a remote Atlas database) are kept further down, clearly labeled. The two sets should not be mixed.
 
 ## Summary
 
-1. **The index fixed the real problem.** For the benchmark query, MongoDB went from examining 100,000 documents (a full collection scan plus an in-memory sort) to examining 21 (an index scan, no sort). On local MongoDB that is about 18-21x the throughput and about 20x lower median latency.
-2. **The cache's benefit depends on how slow the database path is.** On a remote Atlas cluster, adding Redis raised throughput from about 103 to about 5,200 req/s (roughly 50x). On a fast local MongoDB, the same cache gave about 2.9x over the index alone (p50 from 10 ms to 3 ms). A warm cache lands near 5,200 req/s in both environments because a cache hit never touches MongoDB.
-3. **The ~110 req/s ceiling on Atlas was on the database side, not in the application.** The same application code and index went from about 110 req/s (Atlas) to about 1,770 req/s (local MongoDB). The cluster is on the Atlas Free tier, which is documented at 100 operations per second, so this is consistent with that throttle, but these tests cannot separate it from network latency.
-4. **Trimming timestamps from the response cut payload size by about 23%** with no measurable change in throughput on Atlas, because the database was the bottleneck there.
+1. **The index fixed the real problem.** For the benchmark query, MongoDB went from examining 100,000 documents (a full collection scan plus an in-memory sort) to examining 21 (an index scan, no sort). Throughput went from about 99 to about 1,203 req/s (about 12x), and median latency from 190 ms to 15 ms.
+2. **The Redis cache roughly doubled throughput on top of the index.** About 1,203 to about 2,714 req/s (about 2.3x), with median latency from 15 ms to 6 ms. The measured hit ratio during a cold run was 98.9% to 99.0%.
+3. **Cache stampede, measured.** Each cold run had about 420 misses instead of the 21 you would expect for 21 distinct keys: 20 concurrent connections x 21 keys = 420. Every connection that asks for a key before it is cached goes to MongoDB.
+4. **Production mode is slower than the earlier development-mode runs, and the cause is not yet known.** The fast paths (index, cache) are about 30% to 50% slower than on 2026-11-22, while the no-index path is about the same. Per-request JSON logging was tested and accounts for at most about 6%.
+5. **On a remote Atlas free-tier database (2026-11-22), the database was the bottleneck** at about 110 req/s, and the cache gave about 50x. The size of a cache's benefit depends on how slow the path underneath it is.
 
-## Test setup
+## Test setup (2026-12-03)
 
-**Data:** 100,000 synthetic menu items generated with `@faker-js/faker` (`scripts/seed.js`), in a database whose name contains `perf` so it can never touch real data. Roughly 12,857 of them match `category: "Hot"` and `available: true`. This is a synthetic stand-in for a large catalog. The real menu has a few dozen items.
+**Data:** 100,000 synthetic menu items generated with `@faker-js/faker` (`scripts/seed.js`), in a database named `coffee_perf`. The seed script refuses to run on a database whose name does not contain `perf`. Roughly 12,857 items match `category: "Hot"` and `available: true`. The real menu has a few dozen items.
 
-**Endpoint under test:** `GET /api/menu/browse?category=Hot&limit=20`, which runs a query with filter `{ available: true, category }`, sort `{ price: 1 }`, and `limit + 1` for pagination.
+**Endpoint under test:** `GET /api/menu/browse?category=<c>&page=<p>&limit=20`, which runs a query with filter `{ available: true, category }`, sort `{ price: 1 }`, and `limit + 1` for pagination.
 
-**Tools:** `autocannon`, 20 concurrent connections, plus a script (`scripts/bench.js`) that cycles through 21 different URLs (7 categories x pages 1 to 3, limit 20) so the cache is not flattered by hammering a single key.
+**Load:** `scripts/bench.js` (autocannon): 20 connections, 15 seconds, cycling through 21 URLs (7 categories x pages 1 to 3, limit 20), so the cache is not flattered by a single key.
 
-**Two environments, kept separate:**
-
-|                                    | Environment A: Atlas                                               | Environment B: local                                                                |
-| ---------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Database                           | MongoDB Atlas Free-tier cluster (remote)                           | MongoDB 7.0 in Docker                                                               |
-| Redis                              | Redis in a local Docker container                                  | Redis in a Docker container                                                         |
-| Other                              | API and load generator on the dev machine                          | API, MongoDB, and Redis in Docker Compose on the same machine as the load generator |
-| Hardware                           | Windows PC: Intel Core i7-11800H (8 cores / 16 threads), 16 GB RAM | Same machine                                                                        |
-| Docker Desktop CPU / memory limits | 16 CPUs, about 7.6 GB memory                                       | 16 CPUs, about 7.6 GB memory                                                        |
+**Environment:** API, MongoDB 7, Redis 7, Prometheus, and Grafana in Docker Compose on one Windows laptop (Intel Core i7-11800H, 8 cores / 16 threads, 16 GB RAM). Docker Desktop reported 16 CPUs and about 7.6 GiB of memory. The load generator ran on the same machine. Plugged in, Windows power mode "Best Performance". Code at commit `dca2e60`.
 
 **Method:**
 
-- Morgan request logging and rate limiting were off during runs.
-- The no-index baseline was measured with the index dropped (and Mongoose index creation disabled), then the index was re-added.
-- Single-URL runs: 15 seconds on Atlas, **5 seconds** locally (so compare those rows within an environment, not across).
-- `bench.js` runs: 15 seconds, 20 connections. `errors` and `non2xx` were 0 on every run.
-- Cache cold = Redis flushed before the run. Cache warm = a repeat run without flushing.
+- API in production mode (`NODE_ENV=production`, forced by the compose file). Request logging on (one JSON line per request), as shipped.
+- The rate limiter cannot be turned off in production mode, so its limit was raised for the runs (`RATE_LIMIT_MAX=1000000`). Confirmed with the `X-RateLimit-Limit` header.
+- One warm-up run before each scenario, discarded. Then 3 measured runs, 5 seconds apart. `errors` and `non2xx` were 0 on every run.
+- **Cache off:** a separate API container started with `CACHE_ENABLED=false`. Confirmed with `X-Cache: BYPASS`.
+- **No index:** the compound index was dropped after the API had started (Mongoose only creates missing indexes at startup), then re-created afterwards.
+- **Cache cold:** `redis-cli flushall` before each run. **Cache warm:** no flush. Cache entries expire after 60 seconds, so "warm" is a steady state in which a few keys expire and are refilled during a run.
+- **Hit ratio:** the difference in the app's own `menu_cache_requests_total` counter (from `/metrics`) before and after each cold run.
+- A test MongoDB container (used by the unit tests, otherwise idle) was running for the first runs and stopped from the second set of cold runs onward. A repeat of the cold runs after stopping it landed within about 3% (median 2,626 vs 2,704 req/s), inside normal run-to-run variation.
 
 ## What was changed
 
@@ -56,7 +54,66 @@ Equality-filtered fields come first (`available`, `category`), then the sort fie
 - Every Redis call is wrapped in try/catch, so if Redis is down or `CACHE_ENABLED=false`, the endpoint falls back to MongoDB and returns `X-Cache: BYPASS`.
 - Hits return the stored JSON string without parsing it again. The `X-Cache` header (`HIT` / `MISS` / `BYPASS`) makes behavior visible.
 
-## Results
+## Results (2026-12-03, production mode)
+
+### Query plan (`explain("executionStats")`, `coffee_perf`, 100k items)
+
+|                     | No index               | With compound index                         |
+| ------------------- | ---------------------- | ------------------------------------------- |
+| Winning plan        | `SORT` over `COLLSCAN` | `LIMIT` over `FETCH` over `IXSCAN`, no sort |
+| Documents examined  | 100,000                | 21                                          |
+| Index keys examined | 0                      | 21                                          |
+| Documents returned  | 21                     | 21                                          |
+| Execution time      | 125 ms                 | 1 ms                                        |
+
+The index bounds were `available: [true, true]`, `category: ["Hot", "Hot"]`, `price: [MinKey, MaxKey]`: MongoDB jumps to the matching range and reads it already sorted by price. Single explain timings vary from run to run; the documents examined are the reliable comparison.
+
+### `bench.js` (21-URL mix), median of 3
+
+| Scenario                  | Req/sec | p50    | p99    |
+| ------------------------- | ------- | ------ | ------ |
+| No index, cache off       | 99.3    | 190 ms | 310 ms |
+| Compound index, cache off | 1,202.7 | 15 ms  | 29 ms  |
+| Index + Redis, cold       | 2,704.4 | 6 ms   | 17 ms  |
+| Index + Redis, warm       | 2,714.5 | 6 ms   | 15 ms  |
+
+### Raw runs
+
+| Scenario            | Run 1                    | Run 2                   | Run 3                   |
+| ------------------- | ------------------------ | ----------------------- | ----------------------- |
+| No index, cache off | 104.94, p50 181, p99 302 | 99.27, p50 190, p99 324 | 98.74, p50 192, p99 310 |
+| Index, cache off    | 1202.67, p50 15, p99 29  | 1176.54, p50 16, p99 29 | 1224.14, p50 15, p99 27 |
+| Index + Redis, cold | 2589.74, p50 6, p99 19   | 2706, p50 6, p99 16     | 2704.4, p50 6, p99 17   |
+| Index + Redis, warm | 2607.4, p50 6, p99 17    | 2714.47, p50 6, p99 15  | 2777.54, p50 6, p99 13  |
+
+Cold runs repeated after stopping the idle test MongoDB container: 2590.81 (p50 6, p99 19), 2626.27 (p50 6, p99 17), 2633.27 (p50 6, p99 15).
+
+### Cache hit ratio and stampede (cold runs)
+
+| Cold run | Requests | MISS | HIT    | Hit ratio |
+| -------- | -------- | ---- | ------ | --------- |
+| 1        | 38,855   | 411  | 38,444 | 98.94%    |
+| 2        | 40,597   | 420  | 40,177 | 98.97%    |
+| 3        | 40,582   | 420  | 40,162 | 98.97%    |
+
+The repeat set had 413, 416, and 396 misses (98.94% to 99.00%). With 21 distinct keys, a cache without stampede would miss about 21 times per run. The measured ceiling of 420 is 20 connections x 21 keys.
+
+### Experiment: is per-request logging the cause of the slowdown?
+
+The only change was `LOG_LEVEL=warn`, which drops the per-request `info` log line (confirmed: no request lines in `docker logs`).
+
+| Scenario                  | Normal logging        | `LOG_LEVEL=warn`      | Change    |
+| ------------------------- | --------------------- | --------------------- | --------- |
+| Index, cache off (median) | 1,202.7 req/s, p50 15 | 1,281.1 req/s, p50 15 | about +6% |
+| Index + Redis, warm       | 2,714.5 req/s, p50 6  | 2,628.2 req/s, p50 6  | about -3% |
+
+Raw: index with `LOG_LEVEL=warn` 1264.14 / 1286.94 / 1281.14 req/s; warm cache with `LOG_LEVEL=warn` 2762.6 / 2628.07 / 2628.2 req/s. Logging costs a few percent at most. It does not explain the gap to the earlier runs.
+
+## Earlier runs, 2026-11-22 (development mode, older code)
+
+These runs were measured before the production-mode setup existed. Known differences from the 2026-12-03 runs: the API ran in development mode, request logging was off, the Prometheus metrics middleware did not exist yet (added 2026-11-24), and the rate limiter was skipped. Single-URL runs locally were 5 seconds; Atlas single-URL runs were 15 seconds. Compare rows only within one environment and one date.
+
+The setup table from that time: Environment A used a MongoDB Atlas free-tier cluster (remote) with Redis in local Docker and the API on the dev machine; Environment B used MongoDB 7.0 in Docker with the API and Redis in Docker Compose on the same machine.
 
 ### Query plan (`explain("executionStats")`, local MongoDB, same 100k dataset)
 
@@ -129,60 +186,63 @@ Single URL, **5 s**, median of 3:
 
 ## Analysis
 
-- **Index.** The explain output and the load tests agree: examining 21 documents instead of 100,000 and skipping the in-memory sort accounts for the roughly 20x gain locally. Index order matters. Equality fields go first, then the sort field.
-- **Why Atlas plateaued near 110 req/s.** Index-only, `.select()`, and cache-off runs all sat at about 103-110 req/s with a p99 near 800-900 ms, and no application-side change moved them. The same code against local MongoDB reached about 1,770 req/s with a p99 near 20 ms. That points to the remote database path. The cluster is on the Atlas Free tier, which is documented as limited to 100 operations per second, and queued operations can wait more than a second ([Atlas free cluster limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/)), which matches the pattern, but network latency is also part of the gap and was not isolated.
-- **The early "connection warm-up" explanation for the ~800 ms tail was wrong.** The tail disappeared when only the database location changed, so it was not caused by application connection warm-up.
-- **Cache.** Warm cache throughput (about 5,200 req/s) is nearly identical across environments because a hit skips MongoDB entirely. At that rate the ceiling is likely Node, Redis, and the load generator sharing one machine, not the database. The cache multiplier differs only because the baseline underneath it differs.
-- **`.select()`.** It shrank payloads by about 23% but did not change throughput on Atlas, because the database throttle was the limiting factor. Its benefit would show up as lower bandwidth or on a faster database path.
+- **Index.** The explain output and the load tests agree: examining 21 documents instead of 100,000, with no in-memory sort, gives about 12x the throughput and about 13x lower median latency. Index order matters: equality fields first, then the sort field.
+- **Cache.** A hit skips MongoDB entirely, so the cache roughly doubled throughput even on a fast local database. Cold and warm runs are almost the same because "cold" only lasts for the first few hundred requests of a 15-second run.
+- **Stampede.** The misses per cold run (about 420) match 20 connections x 21 keys almost exactly. On a slow database, those duplicate queries would all land at the same moment.
+- **Why production mode is slower than the 2026-11-22 runs (open).** The no-index path is about the same in both (99 vs 97 req/s), while the index and cache paths dropped by about 30% to 50%. That pattern suggests a fixed cost per request outside the database: it barely matters at 100 req/s and matters a lot at 2,700. This is an inference from the numbers, not a measured result. Logging was tested and ruled out as the main cause. Not yet tested: the metrics middleware, the active rate limiter, development vs production mode on its own, and changes to the machine or Docker since 2026-11-22. A direct test would run the 2026-11-22 commit under today's conditions.
+- **Atlas (2026-11-22).** Index-only, `.select()`, and cache-off runs all sat at about 103 to 110 req/s with a p99 near 800 to 900 ms, and no application-side change moved them. The same code against local MongoDB was far faster. The cluster is on the Atlas free tier, which is documented as limited to 100 operations per second ([Atlas free cluster limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/)), which matches the pattern, but network latency is also part of the gap and was not isolated.
+- **`.select()` (2026-11-22).** It shrank payloads by about 23% but did not change throughput on Atlas, because the database throttle was the limit.
 
 ## Limitations
 
-- **Best-case hit ratio.** The benchmark uses only 21 distinct URLs, so the cold run is only briefly cold: roughly 21 misses (possibly a few dozen, since concurrent requests can miss the same key) out of about 76,000 requests. The hit ratio is likely above 99.9%, but this is an estimate, not a measurement from `INFO stats`. Real traffic with more variety would hit less often.
-- **Synthetic data and one machine.** 100k generated items, and (in the local runs) the load generator, API, MongoDB, and Redis all competed for the same CPU. Absolute numbers are not production capacity.
-- **Single runs for Atlas `bench.js` rows.** They are reported as measured, but a repeat of three runs would show variance.
-- **Run lengths differ** (5 s local single-URL, 15 s Atlas single-URL), so compare single-URL rows only within one environment.
-- **No write load.** Cache invalidation behavior under concurrent admin edits was not load tested.
+- **One machine.** The load generator, API, MongoDB, and Redis share one laptop CPU, inside Docker Desktop's VM. Absolute numbers are not production capacity. Run-to-run variation was about 3% to 6%.
+- **Synthetic data, few keys.** 100k generated items and only 21 distinct URLs, so the hit ratio is a best case. Real traffic with more variety would hit less often.
+- **Single runs for the Atlas `bench.js` rows** (2026-11-22).
+- **No write load.** Cache invalidation under concurrent admin edits was not load tested.
+- **The production-mode slowdown is not explained yet** (see Analysis).
 
 ## Trade-offs
 
 - **Staleness:** a missed invalidation can serve outdated data for up to 60 seconds. The version-key scheme invalidates on every admin write, and the TTL is the backstop.
-- **Cache stampede:** if many requests arrive for the same cold key at once, each one queries MongoDB. Not mitigated yet. A lock or request coalescing would fix it.
+- **Cache stampede:** if many requests arrive for the same cold key at once, each one queries MongoDB. Measured on 2026-12-03: about 420 misses per cold run instead of 21 (see Results). Not mitigated yet. A lock or request coalescing would fix it.
 - **Extra infrastructure and failure mode:** Redis is another service to run and monitor. The app degrades to direct database reads (`BYPASS`) if Redis is unavailable.
 - **Index cost:** the compound index uses extra storage and slightly slows writes. For a menu that is read far more often than it is edited, that is a good trade.
 - **Mongo text search was not benchmarked.** A text index only matches whole stemmed words, not substrings, and a collection can have only one.
 
 ## What has and has not been verified
 
-Verified: Redis connectivity from the API (via `redis-cli monitor`), `MISS` followed by `HIT` on repeated requests, cache invalidation after an admin edit, the Redis-down fallback (`X-Cache: BYPASS` with normal responses), and the benchmark results above with zero errors.
+Verified: the query plans with and without the index; all `bench.js` scenarios above with zero errors; a measured hit ratio from the app's own counters; the stampede miss count; that request logging costs at most a few percent; Redis connectivity, `MISS` then `HIT` on repeated requests, cache invalidation after an admin edit, and the Redis-down fallback (`X-Cache: BYPASS`).
 
-Not yet verified: a measured cache hit ratio from `INFO stats`, and cache behavior under concurrent writes.
+Not verified: the cause of the production-mode slowdown, cache behavior under concurrent writes, and behavior with many distinct keys.
 
-## Reproducing
+## Reproducing (Git Bash, repo root, stack running)
 
 ```bash
-# Seed a perf database (the seed script refuses to run unless the DB name contains "perf")
-MONGO_URI="mongodb://localhost:27017/coffee_perf" node scripts/seed.js
+# Point the API at the perf database and raise the rate limit (production mode cannot skip it)
+MONGO_DB=coffee_perf RATE_LIMIT_MAX=1000000 docker compose up -d --force-recreate --no-deps coffee-api
 
-# Single-URL test (do a 5 s warm-up run first)
-npx autocannon -c 20 -d 15 "http://localhost:5000/api/menu/browse?category=Hot&limit=20"
+# 21-URL mix (use node.exe in Git Bash when piping output)
+node.exe backend/src/scripts/bench.js
 
-# 21-URL mix
-node scripts/bench.js
+# Cache cold: flush before each run; hit ratio from the app's counters before and after
+docker compose exec -T redis redis-cli flushall
+curl -s localhost:5000/metrics | grep '^menu_cache_requests_total'
 
-# Query plan (mongosh)
-db.menuitems.find({ category: "Hot", available: true }).sort({ price: 1 }).limit(21).explain("executionStats")
+# Cache off: a one-off API container (stop the normal one first)
+docker compose stop coffee-api
+MONGO_DB=coffee_perf RATE_LIMIT_MAX=1000000 docker compose run -d --rm --no-deps --service-ports -e CACHE_ENABLED=false --name coffee-api-nocache coffee-api
 
-# Cache checks
-redis-cli flushall          # cold start
-redis-cli config resetstat  # then run bench.js
-redis-cli info stats        # keyspace_hits / keyspace_misses for a measured hit ratio
-curl -i "http://localhost:5000/api/menu/browse?category=Hot&limit=5"   # look for X-Cache
+# Query plan (credentials are read inside the Mongo container)
+docker compose exec -T mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin coffee_perf --eval "db.menuitems.find({ available: true, category: \"Hot\" }).sort({ price: 1 }).limit(21).explain(\"executionStats\").executionStats"'
+
+# Back to normal afterwards
+docker compose up -d --force-recreate --no-deps coffee-api
 ```
 
-Add authentication flags to `mongosh` if the container uses a root user, and use the Docker service hostnames (`mongo`, `redis`) when running inside Compose.
+Seeding the perf database requires the dev dependencies, so run `scripts/seed.js` from the host with a `MONGO_URI` that points at `coffee_perf`.
 
 ## Next steps
 
-- Measure the real cache hit ratio with `INFO stats`, and add a benchmark with several hundred distinct URLs.
-- Add Prometheus counters for cache hits and misses and a request-duration histogram, with a Grafana dashboard.
-- Mitigate cache stampede, and add a mixed read/write test.
+- Find the cause of the production-mode slowdown: run the 2026-11-22 commit under today's conditions, then test the metrics middleware and the rate limiter one at a time.
+- Mitigate the cache stampede (a short lock or request coalescing) and re-measure the misses per cold run.
+- Add a benchmark with several hundred distinct URLs, and a mixed read/write test.
