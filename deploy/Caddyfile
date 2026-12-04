@@ -1,0 +1,6 @@
+# HTTPS for DOMAIN (set in .env). Caddy gets and renews the certificate itself,
+# redirects HTTP to HTTPS, and forwards every request to the frontend nginx.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy frontend:80
+}
