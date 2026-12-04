@@ -14,7 +14,12 @@ import { register, metricsMiddleware } from '#utils/metrics.js';
 
 // Initialize Express app
 const app = express();
-app.set('trust proxy', 1);
+
+// Number of reverse proxies in front of the API: 1 = nginx (local), 2 = Caddy + nginx (production)
+// Express uses it to find the real client IP in X-Forwarded-For, which the rate limiters count by.
+const proxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? '1', 10);
+app.set('trust proxy', Number.isInteger(proxyHops) && proxyHops >= 0 ? proxyHops : 1);
+
 app.use(helmet());
 app.use(cors(corsOptions));
 app.set('json spaces', 2);
