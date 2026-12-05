@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily coffee MongoDB backup
+
+[Timer]
+# 10:30 UTC = 2:30 a.m. Pacific
+OnCalendar=*-*-* 10:30:00 UTC
+RandomizedDelaySec=10m
+# If the server was off at that time, run once when it comes back
+Persistent=true
+
+[Install]
+WantedBy=timers.target
