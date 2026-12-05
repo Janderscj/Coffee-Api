@@ -233,10 +233,10 @@
           },
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sum by (status_code) (rate(http_request_duration_seconds_count{status_code=~\"4..\"}[1m])) or vector(0)",
+          "expr": "sum by (status_code) (rate(http_request_duration_seconds_count{status_code=~\"4..\"}[1m]))",
           "hide": false,
           "instant": false,
-          "legendFormat": "4xx",
+          "legendFormat": "{{status_code}}",
           "range": true,
           "refId": "B"
         }
