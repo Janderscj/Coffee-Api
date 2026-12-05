@@ -1,3 +1,8 @@
+{
+	# Clients that connect by IP address send no server name (SNI).
+	# Use the DOMAIN certificate for them instead of failing the handshake.
+	default_sni {$DOMAIN}
+}
 # HTTPS for DOMAIN (set in .env). Caddy gets and renews the certificate itself,
 # redirects HTTP to HTTPS, and forwards every request to the frontend nginx.
 {$DOMAIN} {
