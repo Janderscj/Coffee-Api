@@ -1,0 +1,130 @@
+# Production stack for the server. It pulls the images CI publishes to GHCR instead of building them.
+# Run from the repo root on the server:  docker compose -f docker-compose.prod.yml up -d
+# Needs a .env next to this file with NEW secrets (not the local ones) and DOMAIN set.
+name: coffee-prod
+
+services:
+  # The only service reachable from the internet. Gets and renews Let's Encrypt certificates for DOMAIN
+  # and forwards everything to the frontend nginx.
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+  # nginx: serves the React build and forwards /api/ to coffee-api. No published port: only Caddy reaches it.
+  frontend:
+    image: ghcr.io/janderscj/coffee-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      coffee-api:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '--spider', '-q', 'http://127.0.0.1/']
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  # No published port: only nginx (and Prometheus) reach it over the Compose network.
+  coffee-api:
+    image: ghcr.io/janderscj/coffee-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB:-coffee}?authSource=admin
+      REDIS_URL: redis://redis:6379
+      # Caddy -> nginx -> Express: two proxies, so Express finds the real client IP for the rate limiters.
+      TRUST_PROXY_HOPS: '2'
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:5000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - coffee-mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    # Pure cache: no snapshots, no append-only file, so a restart starts empty.
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  # Monitoring is bound to the server's localhost only. Reach it through an SSH tunnel.
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:9090:9090'
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      coffee-api:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:3001:3000'
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
+volumes:
+  coffee-mongo-data:
+  prometheus-data:
+  grafana-data:
+  caddy-data:
+  caddy-config:
