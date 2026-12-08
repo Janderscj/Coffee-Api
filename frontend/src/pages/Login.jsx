@@ -94,9 +94,6 @@ function Login() {
             </button>
           </div>
         </form>
-        <p className="form-footer">
-          Don't have an account? <Link to="/register">Register here</Link>
-        </p>
       </section>
     </>
   );
