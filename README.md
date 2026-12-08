@@ -63,7 +63,7 @@ Every push and pull request runs `.github/workflows/ci.yml`:
 
 Requirements: Docker Desktop (or Docker Engine with Compose) and Node 22 for the tests.
 
-1. Create a `.env` file in the repo root with these variables (values are your own; never commit this file):
+1. Copy `.env.example` to `.env` in the repo root and fill in your own values (never commit `.env`). Every variable is explained in the example file. The main ones:
 
    | Variable                 | Purpose                                                         |
    | ------------------------ | --------------------------------------------------------------- |
@@ -71,7 +71,9 @@ Requirements: Docker Desktop (or Docker Engine with Compose) and Node 22 for the
    | `MONGO_ROOT_USERNAME`    | MongoDB root user (the compose file builds `MONGO_URI` from it) |
    | `MONGO_ROOT_PASSWORD`    | MongoDB root password                                           |
    | `JWT_SECRET`             | Secret for signing login tokens                                 |
+   | `CORS_ORIGINS`           | Browser origins allowed to call the API; login fails without it |
    | `GRAFANA_ADMIN_PASSWORD` | Grafana admin password                                          |
+   | `LOG_LEVEL`              | Optional; default `info`                                        |
    | `CACHE_ENABLED`          | Optional; `false` turns the Redis cache off                     |
    | `ALLOW_REGISTRATION`     | Optional; registration is closed unless this is `true`          |
 
@@ -88,7 +90,15 @@ Requirements: Docker Desktop (or Docker Engine with Compose) and Node 22 for the
 
    All ports are bound to `127.0.0.1`, so they are reachable only from your own machine.
 
-3. Create the first admin. The password is typed without being shown and never appears in the command:
+3. Load the starting menu. The script inserts it only when the menu is empty; if items already exist, it skips and changes nothing:
+
+   ```bash
+   docker compose exec -T coffee-api node src/scripts/seedDatabase.js
+   ```
+
+   To replace an existing menu with the starting one, add `-e SEED_RESET=true` after `-T`. This deletes all current menu items first.
+
+4. Create the first admin. The password is typed without being shown and never appears in the command:
 
    ```bash
    read -rp "Admin email: " ADMIN_EMAIL
