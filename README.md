@@ -4,7 +4,7 @@ A coffee shop menu site. Visitors browse the menu; one admin account adds, edits
 
 It started from the Traversy Media MERN "Goals" tutorial and was rebuilt from there.
 
-**Status (December 2026):** runs locally with Docker Compose; images are published to GitHub Container Registry. Deployment to a public URL is in progress.
+**Status (December 2026):** live at [https://coffee.josh-anderson.dev](https://coffee.josh-anderson.dev), running on one AWS EC2 instance with Docker Compose, behind Caddy with a Let's Encrypt certificate. Images are published to GitHub Container Registry.
 
 ## Results
 
