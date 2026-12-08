@@ -5,6 +5,7 @@ import Home from './pages/Home.jsx';
 import Menu from './pages/Menu.jsx';
 import Login from './pages/Login.jsx';
 import Header from './components/Header.jsx';
+import Footer from './components/Footer.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
             <Route path="/admin" element={<Dashboard />} />
             <Route path="/login" element={<Login />} />
           </Routes>
+          <Footer />
         </div>
       </Router>
       <ToastContainer />

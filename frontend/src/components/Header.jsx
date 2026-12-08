@@ -19,37 +19,22 @@ function Header() {
       <div className="logo">
         <Link to="/">Home</Link>
       </div>
-      <ul>
-        {user ? (
-          <>
-            {user.role === 'admin' && (
-              <li>
-                <button className="btn" onClick={() => navigate('/admin')}>
-                  Admin
-                </button>
-              </li>
-            )}
+      {user && (
+        <ul>
+          {user.role === 'admin' && (
             <li>
-              <button className="btn btn-reverse" onClick={onLogout}>
-                Logout
+              <button className="btn" onClick={() => navigate('/admin')}>
+                Admin
               </button>
             </li>
-          </>
-        ) : (
-          <>
-            <li>
-              <Link to="/login" className="btn">
-                Login
-              </Link>
-            </li>
-            <li>
-              <Link to="/register" className="btn">
-                Register
-              </Link>
-            </li>
-          </>
-        )}
-      </ul>
+          )}
+          <li>
+            <button className="btn btn-reverse" onClick={onLogout}>
+              Logout
+            </button>
+          </li>
+        </ul>
+      )}
     </header>
   );
 }
