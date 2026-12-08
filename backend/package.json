@@ -20,8 +20,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write . --ignore-path .prettierignore",
-    "format:check": "prettier --check . --ignore-path .prettierignore",
-    "seed": "node ./src/scripts/seedDatabase.js"
+    "format:check": "prettier --check . --ignore-path .prettierignore"
   },
   "keywords": [],
   "author": "",

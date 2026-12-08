@@ -1,6 +1,6 @@
-import dotenv from 'dotenv';
 import MenuItem from '../models/menu-item.model.js';
 import connectDB from '../config/db.js';
+import dotenv from 'dotenv';
 
 dotenv.config();
 
@@ -424,14 +424,26 @@ const seedDatabase = async () => {
   try {
     await connectDB();
 
-    // Clear existing items
-    await MenuItem.deleteMany({});
-    console.log('Cleared existing menu items');
+    const reset = process.env.SEED_RESET === 'true';
+    const count = await MenuItem.countDocuments();
 
-    // Insert seed data
+    // Guard clause: menu conatins items and reset not set
+    if (count > 0 && !reset) {
+      console.log(
+        `Skipped: ${count} menu items already exist. Set SEED_RESET=true to replace them.`
+      );
+      process.exit(0);
+    }
+
+    // Clear if reset set
+    if (reset) {
+      await MenuItem.deleteMany({});
+      console.log(`Cleared ${count} existing menu items`);
+    }
+
+    // Seed database if empty or reset
     const inserted = await MenuItem.insertMany(seedData);
-    console.log(`Successfully seeded database with ${inserted.length} menu items`);
-
+    console.log(`Seeded ${inserted.length} menu items`);
     process.exit(0);
   } catch (error) {
     console.error('Error seeding database:', error);
