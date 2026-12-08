@@ -86,6 +86,19 @@ h3 {
 .heading p {
   color: #828282;
 }
+
+.footer {
+  text-align: center;
+  margin-top: 60px;
+  padding: 20px 0;
+  border-top: 2px dashed var(--line);
+}
+
+.footer a {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .form,
 .content {
   width: 70%;

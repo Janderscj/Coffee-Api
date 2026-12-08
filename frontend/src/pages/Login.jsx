@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { login, reset } from '../features/auth/authSlice.js';
 import { toast } from 'react-toastify';
 import Spinner from '../components/spinner.jsx';
@@ -94,9 +94,6 @@ function Login() {
             </button>
           </div>
         </form>
-        <p className="form-footer">
-          Don't have an account? <Link to="/register">Register here</Link>
-        </p>
       </section>
     </>
   );
