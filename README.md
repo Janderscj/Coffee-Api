@@ -59,6 +59,20 @@ Every push and pull request runs `.github/workflows/ci.yml`:
 
 `main` is protected: changes arrive through pull requests, squash-merged, and only when the first two jobs pass. CI uses no repository secrets; the smoke test generates throwaway credentials.
 
+## Deployment
+
+The live site runs on one AWS EC2 instance with `docker-compose.prod.yml`, which pulls the published images from GitHub Container Registry.
+
+- **HTTPS:** Caddy exposed on ports 80 and 443 obtains and renews a Let's Encrypt certificate on its own. Requests go Caddy -> nginx -> Express API.
+- **Firewall:** `ufw` and the AWS security group allow only SSH, 80, and 443. MongoDB, Redis, Prometheus, and Grafana are not reachable from the internet.
+- **Private monitoring:** Grafana and Prometheus are bound to `127.0.0.1` on the server and reached through an SSH tunnel.
+- **Secrets:** production values live only in a `.env` file on the server, generated separately from local ones. Nothing secret is in git or in the images.
+- **Real client IPs behind two proxies:** Express trusts two proxy hops (`TRUST_PROXY_HOPS=2`), so the rate limiter sees each visitor's IP instead of Caddy's. This avoids shared rate-limit counter.
+- **Backups:** a systemd timer runs `deploy/backup.sh` daily. It runs `mongodump` inside the MongoDB container, checks the archive, and uploads it to a private, encrypted S3 bucket that deletes objects after 30 days.
+- **Tested:** backup downloaded from S3 restored into a separate MongoDB container (all documents and indexes present), and after a server reboot all seven containers and the backup timer came back on their own.
+
+To deploy an update on the server: `git pull`, `docker compose pull`, `docker compose up -d`.
+
 ## Running it locally
 
 Requirements: Docker Desktop (or Docker Engine with Compose) and Node 22 for the tests.
@@ -124,8 +138,7 @@ They cover authentication and roles (401 without a token, 403 for a normal user)
 
 ## What I would improve next
 
-- **Cache stampede:** add a short lock or request coalescing, then re-measure the misses per cold run.
-- **The production-mode slowdown:** run the earlier commit under today's conditions, then test the metrics middleware and the rate limiter one at a time.
-- **Cache tests:** the tests run with the cache off; caching needs its own test Redis.
+- **Cache stampede:** add lock or request coalescing, then re-measure the misses per cold run.
 - **Request validation:** use a schema library for request bodies instead of hand-written checks.
-- **Deployment:** a public HTTPS URL (Caddy with Let's Encrypt), private access to Grafana and Prometheus, and scheduled database backups with a tested restore.
+- **Automated deploys:** a CI job that deploys over SSH after the images are published.
+- **Deploys that skip a container:** `docker compose up -d` sometimes ignores update on restart, leaving container on the previous image. The workaround is `--force-recreate`;
